@@ -1,0 +1,417 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>ZION - Sistema Administrativo Profesional</title>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.25/jspdf.plugin.autotable.min.js"></script>
+
+    <style>
+        :root { 
+            --primary: #003366; 
+            --accent: #3498db; 
+            --success: #27ae60; 
+            --danger: #e74c3c; 
+            --bg: #f0f2f5; 
+            --radius: 12px;
+        }
+
+        * { font-family: 'Poppins', sans-serif; box-sizing: border-box; border-radius: var(--radius); }
+        body { margin: 0; background: var(--bg); padding-bottom: 90px; color: #333; }
+        
+        /* LOGIN / REGISTRO */
+        .login-wrapper { display: flex; height: 100vh; width: 100%; overflow: hidden; }
+        .login-left { width: 50%; background: white; display: flex; flex-direction: column; justify-content: center; align-items: center; }
+        .login-left h1 { color: var(--primary); font-size: 5.5em; font-weight: 600; margin: 0; letter-spacing: 10px; }
+        .login-right { width: 50%; background: var(--primary); display: flex; justify-content: center; align-items: center; padding: 30px; }
+        .login-card { background: rgba(255,255,255,0.06); padding: 40px; width: 100%; max-width: 450px; backdrop-filter: blur(12px); border: 1px solid rgba(255,255,255,0.1); color: white; }
+        .login-card input { width: 100%; padding: 12px; margin-bottom: 12px; border: none; background: white; color: #333; }
+        .login-card button { width: 100%; padding: 14px; border: none; cursor: pointer; font-weight: 600; transition: 0.3s; margin-top: 5px; }
+
+        /* APP ESTRUCTURA */
+        header { background: var(--primary); color: white; padding: 35px; text-align: center; border-radius: 0 0 var(--radius) var(--radius); }
+        header img { max-height: 100px; cursor: pointer; transition: 0.3s; }
+        #infoHeader { display:none; margin-top: 15px; font-size: 0.9em; border-top: 1px solid rgba(255,255,255,0.2); padding-top: 15px; }
+
+        .container { max-width: 1350px; margin: 30px auto; background: white; padding: 35px; box-shadow: 0 8px 30px rgba(0,0,0,0.05); }
+        .nav-tools { display: flex; justify-content: center; gap: 12px; margin-bottom: 30px; flex-wrap: wrap; }
+        .btn { border: none; padding: 12px 22px; cursor: pointer; font-weight: 500; color: white; transition: 0.2s; border-radius: 30px; }
+
+        form { display: flex; flex-wrap: wrap; gap: 12px; background: #fcfcfc; padding: 25px; border: 1px solid #eee; margin-bottom: 30px; }
+        form input, form select { padding: 12px; border: 1px solid #ddd; flex: 1; min-width: 160px; }
+
+        table { width: 100%; border-collapse: separate; border-spacing: 0 8px; }
+        th { background: #f8f9fa; color: var(--primary); padding: 15px; text-align: left; font-size: 0.9em; border-bottom: 2px solid var(--primary); border-radius: 0; }
+        td { padding: 15px; background: white; border-bottom: 1px solid #f0f0f0; font-size: 0.85em; border-radius: 0; }
+
+        .view-section { display: none; }
+        .active-view { display: block; animation: fadeIn 0.4s; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+        .modal { display:none; position:fixed; z-index: 1000; left:0; top:0; width:100%; height:100%; background:rgba(0,0,0,0.7); backdrop-filter: blur(4px); }
+        .modal-content { background:white; margin:8% auto; padding:35px; width:480px; position:relative; box-shadow: 0 20px 50px rgba(0,0,0,0.2); }
+        
+        footer { background: var(--primary); color: white; text-align: center; padding: 20px; position: fixed; bottom: 0; width: 100%; font-size: 0.8em; border-radius: var(--radius) var(--radius) 0 0; }
+    </style>
+</head>
+<body>
+
+<div id="modalUsuario" class="modal">
+    <div class="modal-content">
+        <span onclick="this.parentElement.parentElement.style.display='none'" style="position:absolute; right:25px; top:20px; cursor:pointer; font-size:24px;">&times;</span>
+        <h3 style="color:var(--primary); border-bottom:2px solid #eee; padding-bottom:15px; margin-top:0;">Ficha de Usuario</h3>
+        <div id="detallesUsuario" style="line-height:2.2; font-size: 0.95em;"></div>
+    </div>
+</div>
+
+<div id="pantallaInicio" class="login-wrapper">
+    <div class="login-left">
+        <h1>ZION</h1>
+        <p style="color: #999; letter-spacing: 5px;">LA ROLA LTDA</p>
+    </div>
+    <div class="login-right">
+        <div id="authHome" class="login-card">
+            <h2 style="text-align:center; font-weight:400;">Bienvenido</h2>
+            <button onclick="mostrarLogin()" style="background: var(--accent); color: white;">Iniciar Sesión</button>
+            <button onclick="mostrarRegistro()" style="background: transparent; border: 1px solid white; color: white; margin-top:15px;">Registrar Personal</button>
+        </div>
+        <div id="loginBox" class="login-card" style="display:none;">
+            <h3>Acceso</h3>
+            <input id="user" placeholder="Usuario">
+            <input id="pass" type="password" placeholder="Contraseña">
+            <button onclick="login()" style="background: var(--success); color: white;">Entrar</button>
+            <button onclick="volverAuth()" style="background:none; border:none; color:#bbb;">Atrás</button>
+        </div>
+        <div id="registroBox" class="login-card" style="display:none;">
+            <h3>Registro</h3>
+            <input id="regNombres" placeholder="Nombres Completos">
+            <input id="regId" placeholder="Identificación">
+            <input id="regDir" placeholder="Dirección">
+            <input id="regUser" placeholder="Usuario">
+            <input id="regPass" type="password" placeholder="Contraseña">
+            <input id="regCargo" placeholder="Cargo">
+            <button onclick="crearUsuario()" style="background: var(--accent); color: white;">Completar Registro</button>
+            <button onclick="volverAuth()" style="background:none; border:none; color:#bbb;">Cancelar</button>
+        </div>
+    </div>
+</div>
+
+<div id="app" style="display:none;">
+    <header>
+        <img src="la_rola_ltda.png" onclick="toggleInfo()">
+        <div id="infoHeader">
+            <strong>LA ROLA LTDA</strong> | NIT: 900.679.154-7<br>
+            CRA 77B No. 62I - 16 SUR | PBX: 597 3431 | Bogotá D.C.
+        </div>
+    </header>
+
+    <div class="container">
+        <div class="nav-tools">
+            <button class="btn" onclick="showView('cuentas')" style="background:var(--primary);">Cuentas y Cartera</button>
+            <button class="btn" id="btnHistorial" onclick="showView('historial')" style="background:#6c5ce7; display:none;">Auditoría</button>
+            <button class="btn" id="btnUsuarios" onclick="showView('usuarios')" style="background:#2d3436; display:none;">Usuarios</button>
+            <button class="btn" onclick="exportarPDF()" style="background: #d35400;">Generar Reporte PDF</button>
+            <button class="btn" onclick="logout()" style="background:#7f8c8d;">Salir</button>
+        </div>
+
+        <div id="view-cuentas" class="view-section active-view">
+            <div style="display:flex; gap:15px; margin-bottom:25px;">
+                <div style="flex:1; background:var(--accent); color:white; padding:20px; text-align:center;">
+                    <small>Total por Cobrar</small><h2 id="sumCobrar" style="margin:0;">$0</h2>
+                </div>
+                <div style="flex:1; background:var(--danger); color:white; padding:20px; text-align:center;">
+                    <small>Total por Pagar</small><h2 id="sumPagar" style="margin:0;">$0</h2>
+                </div>
+            </div>
+
+            <form id="formulario">
+                <input id="idEdit" type="hidden">
+                <input id="tercero" required placeholder="Nombre del Tercero">
+                <select id="tipo"><option>Por Cobrar</option><option>Por Pagar</option></select>
+                <input id="factura" required placeholder="N° de Factura">
+                <input type="date" id="fechaEmision" required title="Fecha de Emisión">
+                <input type="date" id="fechaVencimiento" required title="Fecha de Vencimiento">
+                <input id="valor" type="number" required placeholder="Valor ($)">
+                <select id="estado"><option>Activo</option><option>Pagado</option></select>
+                <button type="submit" id="btnGuardar" style="background:var(--success); color:white;">REGISTRAR FACTURA</button>
+            </form>
+
+            <table>
+                <thead>
+                    <tr><th>Tercero</th><th>Tipo</th><th>Factura</th><th>Emisión</th><th>Vencimiento</th><th>Valor</th><th>Estado</th><th>Acciones</th></tr>
+                </thead>
+                <tbody id="cuerpoTabla"></tbody>
+            </table>
+            
+            <div id="contGrafica" style="max-width:320px; margin:40px auto; padding:20px; background:#fff; border:1px solid #eee;">
+                <canvas id="grafica"></canvas>
+            </div>
+        </div>
+
+        <div id="view-historial" class="view-section">
+            <h3>Historial de Auditoría</h3>
+            <table>
+                <thead><tr><th>Fecha / Hora</th><th>Usuario</th><th>Acción</th><th>Detalle</th></tr></thead>
+                <tbody id="cuerpoHistorial"></tbody>
+            </table>
+        </div>
+
+        <div id="view-usuarios" class="view-section">
+            <h3>Gestión de Personal</h3>
+            <table>
+                <thead><tr><th>Usuario</th><th>Contraseña</th><th>Cargo</th><th>Acciones</th></tr></thead>
+                <tbody id="listaUsuarios"></tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<footer>© 2026 La Rola LTDA - Sistema de Gestión Administrativa ZION</footer>
+
+<script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
+    import { getDatabase, ref, set, onValue, push } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-database.js";
+
+    const firebaseConfig = {
+        apiKey: "AIzaSyAuXb_REkASrcecX-KdVjB92jxDdKZKSQQ",
+        authDomain: "zion-pro.firebaseapp.com",
+        databaseURL: "https://zion-pro-default-rtdb.firebaseio.com",
+        projectId: "zion-pro",
+        storageBucket: "zion-pro.firebasestorage.app",
+        messagingSenderId: "355755040082",
+        appId: "1:355755040082:web:91c872690d8717b05bee8b"
+    };
+
+    const appF = initializeApp(firebaseConfig);
+    const db = getDatabase(appF);
+
+    window.usuarios = []; window.datos = []; 
+
+    onValue(ref(db, 'usuarios'), (snap) => {
+        window.usuarios = snap.val() || [{user:"Sebasguer25", pass:"1073685264", cargo:"Admin", nombres:"Sebastian", id:"000", direccion:"Admin"}];
+        renderUsuarios();
+    });
+
+    onValue(ref(db, 'datosCuentas'), (snap) => {
+        window.datos = snap.val() || [];
+        if(localStorage.getItem("zion_session")) { render(); grafica(); }
+    });
+
+    onValue(ref(db, 'historial'), (snap) => {
+        const val = snap.val();
+        let list = val ? Object.values(val).reverse() : [];
+        let b = cuerpoHistorial; b.innerHTML = "";
+        list.forEach(h => {
+            let f = b.insertRow();
+            f.innerHTML = `<td>${h.fecha}</td><td><strong>${h.usuario}</strong></td><td>${h.accion}</td><td>${h.detalle}</td>`;
+        });
+    });
+
+    window.actualizarNube = (ruta, data) => set(ref(db, ruta), data);
+    window.registrarLog = (accion, detalle) => {
+        const ses = localStorage.getItem("zion_session");
+        if(!ses) return;
+        const u = JSON.parse(ses);
+        push(ref(db, 'historial'), { fecha: new Date().toLocaleString(), usuario: u.user, accion, detalle });
+    };
+
+    window.onload = () => {
+        const s = localStorage.getItem("zion_session");
+        if(s) {
+            const u = JSON.parse(s);
+            pantallaInicio.style.display="none"; app.style.display="block";
+            if(u.user === "Sebasguer25") {
+                btnUsuarios.style.display="inline-block";
+                btnHistorial.style.display="inline-block";
+            }
+        }
+    };
+</script>
+
+<script>
+function showView(id) {
+    document.querySelectorAll('.view-section').forEach(v => v.classList.remove('active-view'));
+    document.getElementById('view-' + id).classList.add('active-view');
+}
+
+function mostrarLogin(){ authHome.style.display="none"; loginBox.style.display="block"; }
+function mostrarRegistro(){ authHome.style.display="none"; registroBox.style.display="block"; }
+function volverAuth(){ loginBox.style.display="none"; registroBox.style.display="none"; authHome.style.display="block"; }
+function toggleInfo(){ infoHeader.style.display = (infoHeader.style.display === "none") ? "block" : "none"; }
+function logout(){ localStorage.removeItem("zion_session"); location.reload(); }
+
+function login(){
+    let u = window.usuarios.find(x => x.user === user.value && x.pass === pass.value);
+    if(u){ localStorage.setItem("zion_session", JSON.stringify(u)); location.reload(); }
+    else alert("Usuario o contraseña incorrectos.");
+}
+
+function crearUsuario(){
+    let c = [...window.usuarios];
+    c.push({
+        user: regUser.value, pass: regPass.value, cargo: regCargo.value,
+        nombres: regNombres.value, id: regId.value, direccion: regDir.value
+    });
+    window.actualizarNube('usuarios', c); alert("Registro exitoso"); volverAuth();
+}
+
+function renderUsuarios() {
+    let b = listaUsuarios; b.innerHTML = "";
+    window.usuarios.forEach((u, i) => {
+        let f = b.insertRow();
+        f.innerHTML = `
+            <td contenteditable="true">${u.user}</td>
+            <td contenteditable="true">${u.pass}</td>
+            <td contenteditable="true">${u.cargo}</td>
+            <td>
+                <button onclick="verFicha(${i})" title="Ver Ficha">👁️</button>
+                <button onclick="guardarUsuRapido(${i}, this)" title="Guardar">💾</button>
+                ${u.user !== 'Sebasguer25' ? `<button onclick="elimUsu(${i})" title="Eliminar">🗑️</button>` : ''}
+            </td>`;
+    });
+}
+
+function verFicha(i) {
+    const u = window.usuarios[i];
+    detallesUsuario.innerHTML = `
+        <p><strong>Nombres:</strong> ${u.nombres || '---'}</p>
+        <p><strong>Identificación:</strong> ${u.id || '---'}</p>
+        <p><strong>Dirección:</strong> ${u.direccion || '---'}</p>
+        <p><strong>Cargo:</strong> ${u.cargo}</p>
+        <p><strong>Usuario de Acceso:</strong> ${u.user}</p>
+    `;
+    modalUsuario.style.display = "block";
+}
+
+window.guardarUsuRapido = (i, btn) => {
+    let f = btn.parentNode.parentNode;
+    let c = [...window.usuarios];
+    c[i].user = f.cells[0].innerText; c[i].pass = f.cells[1].innerText; c[i].cargo = f.cells[2].innerText;
+    window.actualizarNube('usuarios', c); alert("Usuario actualizado.");
+};
+
+window.elimUsu = (i) => { if(confirm("¿Eliminar este usuario?")) { let c = [...window.usuarios]; c.splice(i, 1); window.actualizarNube('usuarios', c); } };
+
+function render() {
+    let b = cuerpoTabla; b.innerHTML = ""; let tc = 0, tp = 0; 
+    const hoy = new Date(); hoy.setHours(0,0,0,0);
+    const sorted = [...window.datos].sort((a,b) => new Date(a.fechaVencimiento) - new Date(b.fechaVencimiento));
+
+    sorted.forEach((d, i) => {
+        if (d.estado === "Activo") d.tipo === "Por Cobrar" ? tc += parseInt(d.valor) : tp += parseInt(d.valor);
+        const fV = new Date(d.fechaVencimiento); fV.setHours(0,0,0,0);
+        const diff = Math.ceil((fV - hoy) / (1000 * 60 * 60 * 24));
+        let colV = (diff < 0 && d.estado === "Activo") ? "red" : (diff === 0 ? "orange" : "green");
+
+        let f = b.insertRow();
+        f.innerHTML = `
+            <td>${d.tercero}</td><td>${d.tipo}</td><td>${d.factura}</td><td>${d.fechaEmision}</td>
+            <td>${d.fechaVencimiento}<br><small style="color:${colV}">${diff < 0 && d.estado === "Activo" ? 'VENCIDA' : 'Días: '+diff}</small></td>
+            <td style="font-weight:600;">$${parseInt(d.valor).toLocaleString()}</td><td>${d.estado}</td>
+            <td>
+                <button onclick="prepararEdicion(${i})" style="color:var(--success); background:none; border:none; cursor:pointer;">✏️</button>
+                <button onclick="eliminar(${i})" style="color:var(--danger); background:none; border:none; cursor:pointer; margin-left:8px;">🗑️</button>
+            </td>`;
+    });
+    sumCobrar.innerText = `$${tc.toLocaleString()}`; sumPagar.innerText = `$${tp.toLocaleString()}`;
+}
+
+function prepararEdicion(i){
+    const d = window.datos[i];
+    tercero.value = d.tercero; tipo.value = d.tipo; factura.value = d.factura;
+    fechaEmision.value = d.fechaEmision; fechaVencimiento.value = d.fechaVencimiento;
+    valor.value = d.valor; estado.value = d.estado; idEdit.value = i;
+    btnGuardar.innerText = "GUARDAR CAMBIOS"; window.scrollTo(0,0);
+}
+
+formulario.onsubmit = e => {
+    e.preventDefault();
+    let c = [...window.datos];
+    const n = { tercero: tercero.value, tipo: tipo.value, factura: factura.value, fechaEmision: fechaEmision.value, fechaVencimiento: fechaVencimiento.value, valor: valor.value, estado: estado.value };
+    if(idEdit.value === "") {
+        c.push(n); window.registrarLog("Creación", `Factura ${n.factura} de ${n.tercero}`);
+    } else {
+        c[idEdit.value] = n; window.registrarLog("Edición", `Modificó factura ${n.factura}`);
+        idEdit.value = ""; btnGuardar.innerText="REGISTRAR FACTURA";
+    }
+    window.actualizarNube('datosCuentas', c); formulario.reset();
+};
+
+function eliminar(i){
+    if(confirm("¿Eliminar este registro?")) {
+        window.registrarLog("Eliminación", `Eliminó factura ${window.datos[i].factura}`);
+        let c = [...window.datos]; c.splice(i,1); window.actualizarNube('datosCuentas', c);
+    }
+}
+
+async function exportarPDF() {
+    const { jsPDF } = window.jspdf;
+    const doc = new jsPDF('p', 'mm', 'a4');
+    
+    // --- ENCABEZADO CORPORATIVO ---
+    doc.setFillColor(0, 51, 102); doc.rect(0, 0, 210, 48, 'F');
+    doc.setTextColor(255); doc.setFontSize(24); doc.text("REPORTE ZION", 15, 20);
+    doc.setFontSize(11);
+    doc.text("LA ROLA LTDA", 15, 28);
+    doc.text("NIT: 900.679.154-7", 15, 33);
+    doc.text("CRA 77B No. 62I - 16 SUR | PBX: 597 3431", 15, 38);
+    doc.setFontSize(9);
+    doc.text(`Fecha de emisión: ${new Date().toLocaleString()}`, 15, 43);
+    
+    // --- TABLA COMPLETA ---
+    const tablaData = window.datos.map(d => [d.tercero, d.tipo, d.factura, d.fechaEmision, d.fechaVencimiento, `$${parseInt(d.valor).toLocaleString()}`, d.estado]);
+    doc.autoTable({
+        head: [['Tercero', 'Tipo', 'Factura', 'Emisión', 'Vencimiento', 'Valor', 'Estado']],
+        body: tablaData, 
+        startY: 55, 
+        theme: 'striped',
+        headStyles: {fillColor:[0, 51, 102], fontSize: 8},
+        styles: {fontSize: 7, cellPadding: 2, borderRadius: 0} 
+    });
+
+    // --- GRÁFICA ---
+    let finalY = doc.lastAutoTable.finalY + 15;
+    if (finalY > 220) { doc.addPage(); finalY = 20; }
+    
+    doc.setTextColor(0); doc.setFontSize(12); doc.text("Resumen de Cartera Activa:", 15, finalY);
+    const chartImg = document.getElementById('grafica').toDataURL('image/png', 1.0);
+    doc.addImage(chartImg, 'PNG', 70, finalY + 5, 70, 70);
+    
+    // --- PIE DE PÁGINA ---
+    const pageCount = doc.internal.getNumberOfPages();
+    for(let j = 1; j <= pageCount; j++) {
+        doc.setPage(j);
+        doc.setFillColor(0, 51, 102); doc.rect(0, 282, 210, 15, 'F');
+        doc.setTextColor(255); doc.setFontSize(8);
+        doc.text("© 2026 La Rola LTDA - Sistema de Gestión Administrativa ZION", 105, 290, {align: 'center'});
+    }
+
+    doc.save("Reporte_Administrativo_Zion.pdf");
+}
+
+let miG;
+function grafica() {
+    if(miG) miG.destroy();
+    const ctx = document.getElementById("grafica").getContext("2d");
+    const cob = window.datos.filter(x => x.tipo === "Por Cobrar" && x.estado === "Activo").length;
+    const pag = window.datos.filter(x => x.tipo === "Por Pagar" && x.estado === "Activo").length;
+    miG = new Chart(ctx, {
+        type: "doughnut",
+        data: {
+            labels: ["Por Cobrar", "Por Pagar"],
+            datasets: [{ data: [cob, pag], backgroundColor: ['#3498db', '#e74c3c'], borderOffset: 4 }]
+        },
+        options: { 
+            plugins: { 
+                legend: { position: 'bottom', labels: { font: { family: 'Poppins' } } } 
+            },
+            responsive: true,
+            maintainAspectRatio: true
+        }
+    });
+}
+</script>
+</body>
+</html>
